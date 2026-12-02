@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>考古題練習工具</title>
+<style>
+:root{--bg:#f2f5f7;--card:#fff;--ink:#18222d;--mut:#5d6b78;--ac:#0f5c63;--bd:#d5dde3;--ok:#1b7f4b;--bad:#b3261e;--fs:18px}
+@media(prefers-color-scheme:dark){:root{--bg:#12181e;--card:#1a232c;--ink:#e6edf3;--mut:#93a1ae;--ac:#5fc0c8;--bd:#2c3945;--ok:#6fd49b;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.8 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+#app{max-width:780px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:1.4em;margin:0 0 4px}
+.mut{color:var(--mut);font-size:.85em}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.grow{flex:1}
+button,select{padding:6px 14px;border:1px solid var(--ac);border-radius:4px;background:var(--ac);color:var(--bg);font:inherit;font-size:.85em;cursor:pointer}
+button.g,select{background:transparent;color:var(--ac)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:14px 18px;margin:12px 0}
+.grid{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.gn{min-width:2.1em;text-align:center;font-size:.75em;border:1px solid var(--bd);border-radius:4px;cursor:pointer;background:var(--card)}
+.gn.a{background:var(--bd)}
+.gn.f{box-shadow:inset 0 -3px 0 var(--ac)}
+.gn.c{outline:2px solid var(--ac)}
+.stem{white-space:pre-wrap;font-weight:600;margin:6px 0 10px}
+.opt{display:flex;gap:10px;padding:8px 14px;border:1px solid var(--bd);border-radius:6px;margin:8px 0;cursor:pointer;background:var(--card)}
+.opt:hover{border-color:var(--ac)}
+.opt.sel{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.opt.ok{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.opt.bad{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.t{flex:1}
+.tg,.tg2{font-style:normal;font-size:.8em;white-space:nowrap;color:var(--ok)}
+.tg2{color:var(--bad)}
+.exp{white-space:pre-wrap;border-left:3px solid var(--ac);padding:8px 14px;margin-top:12px;background:var(--bg)}
+.pass{max-height:38vh;overflow:auto;border:1px solid var(--bd);padding:10px 14px;border-radius:6px;margin-bottom:12px;white-space:pre-wrap;font-size:.95em}
+.res{font-weight:700;margin:10px 0 0}
+.okc{color:var(--ok)}.badc{color:var(--bad)}
+
+nav{max-width:780px;margin:0 auto;padding:14px 16px 0;display:flex;gap:8px}
+#gen{max-width:780px;margin:0 auto;padding:6px 16px 60px}
+section{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--ac);border-radius:6px;padding:14px 18px;margin:12px 0}
+section h2{font-size:1em;margin:0 0 8px}
+label{display:block;font-size:.8em;color:var(--mut);margin:8px 0 2px}
+input[type=text],input[type=password],input[type=number],textarea{width:100%;padding:7px 9px;border:1px solid var(--bd);border-radius:4px;background:var(--bg);color:var(--ink);font:inherit;font-size:.85em}
+textarea{min-height:120px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:130px}
+.hint{font-size:.8em;color:var(--mut);margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:.8em}td,th{border-bottom:1px solid var(--bd);padding:4px 8px;text-align:left;vertical-align:top}
+.wrap{max-height:280px;overflow:auto}
+.bad{color:var(--bad)}
+progress{width:100%;height:10px}
+#log{font-size:.75em;color:var(--mut);max-height:120px;overflow:auto;white-space:pre-wrap;margin-top:8px}
+.blank{border:1px solid var(--bd);border-radius:3px;padding:0 4px;margin:0 2px;font-size:.85em}
+.blank.on{background:var(--ac);color:var(--bg)}
+.tn{font-style:normal;color:var(--mut);font-size:.8em}
+[hidden]{display:none!important}
+#about{max-width:780px;margin:10px auto 0;padding:0 16px 60px;font-size:.85em;color:var(--mut)}
+#about summary{cursor:pointer;color:var(--ac)}
+#about h3{font-size:1em;margin:14px 0 4px;color:var(--ink)}
+#about ul{margin:4px 0;padding-left:1.3em}
+</style>
+</head>
+<body>
+<nav><button id="t1">我的題庫</button><button id="t2" class="g">新增題庫（生成解析）</button></nav>
+<div id="app"></div>
+<div id="gen" hidden>
+
+<p class="mut">貼上題目與答案，用你自己的 Gemini API key 產生逐選項解析，結果會直接加入「我的題庫」。資料只在你的瀏覽器與 Google API 之間傳送，不經過本站。</p>
+
+<section>
+<h2>設定</h2>
+<div class="row">
+<div><label for="key">Gemini API key</label><input type="password" id="key" autocomplete="off"></div>
+<div><label for="model">模型名稱</label><input type="text" id="model" value="gemini-3.1-flash-lite"></div>
+<div><label for="model2">備援模型（選填）</label><input type="text" id="model2" placeholder="連續忙碌時改用"></div>
+<div><label for="lang">解析語言</label><select id="lang"><option>繁體中文</option><option>English</option></select></div>
+<div><label for="bs">每批題數</label><input type="number" id="bs" value="8" min="1" max="20"></div>
+<div><label for="gap">批次間隔（秒）</label><input type="number" id="gap" value="8" min="0" max="120"></div>
+</div>
+<label><input type="checkbox" id="rem"> 在這台電腦記住 key（未勾選時，關閉分頁就清除；公用電腦請不要勾選）</label>
+<p class="hint">免費額度與模型名稱會變動，請以 Google AI Studio 的說明為準。</p>
+</section>
+
+<section>
+<h2>1 題目文字</h2>
+<label for="title">考試名稱與範圍（會成為題庫名稱，也會提供給模型判斷適用範圍，建議寫清楚是什麼考試）</label><input type="text" id="title" placeholder="例如：114年初等考試 法學大意／2024 Bar Exam, Contracts／A-level Economics">
+<label for="qt">貼上文字，或把 .txt／題目 PDF 拖進來（PDF 會在瀏覽器內直接抽取文字）</label>
+<textarea id="qt"></textarea>
+<input type="file" id="qf" accept=".txt,.md,.pdf" style="margin-top:6px">
+</section>
+
+<section>
+<h2>2 標準答案</h2>
+<label for="kt">答案字串，例如 BDCBA…（複選題以空白分隔，例如 B D ACE）；更正過的題目填 #</label>
+<textarea id="kt" style="min-height:70px"></textarea>
+<div style="margin-top:6px"><label style="display:inline">或讀取答案 PDF：</label> <input type="file" id="kf" accept=".pdf"> <button class="g" id="kb">用 AI 讀取</button></div>
+<label for="ct">更正備註（選填），例如：第20題答B或C者均給分</label>
+<textarea id="ct" style="min-height:60px"></textarea>
+<p class="hint">AI 讀取的結果可能出錯，請對照 PDF 確認下方預覽。</p>
+</section>
+
+<section>
+<h2>3 核對與生成</h2>
+<button class="g" id="pb">預覽核對</button> <button class="g" id="rb">用 AI 修復異常題目</button>
+<p id="sum" class="hint"></p>
+<div id="pinfo"></div>
+<div class="wrap"><table id="tb"></table></div>
+<p style="margin-top:12px"><button id="go" disabled>開始生成</button> <button class="g" id="rt" disabled>重試失敗批次</button> <button class="g" id="sp" disabled>停止</button> <button class="g" id="dl" disabled>加入題庫並開始練習</button></p>
+<progress id="pg" value="0" max="1"></progress>
+<p id="st" class="hint"></p>
+<div id="log"></div>
+</section>
+</div>
+<details id="about"><summary>使用說明、隱私與免責聲明</summary>
+<h3>使用方式</h3>
+<ul><li>到 Google AI Studio 建立自己的 Gemini API key，貼到「新增題庫」頁的設定欄。</li>
+<li>貼上題目文字（或拖入題目 PDF），提供標準答案，按「預覽核對」，確認題數與答案無誤後再開始生成。</li>
+<li>生成完成後按「加入題庫並開始練習」。也可以在「我的題庫」匯入先前匯出的 Markdown 檔。</li></ul>
+<h3>隱私</h3>
+<ul><li>API key 只存在你的瀏覽器，只會傳送給 Google 的 API。本網站沒有後端，不蒐集你的 key、題目或作答紀錄。</li>
+<li>題目文字會傳送給 Google 的 Gemini API 以產生解析。免費額度的資料可能被用來改進 Google 的產品（請以 Google 的條款為準），請不要貼上私人內容，也請只處理你有權使用的試卷內容。</li>
+<li>頁面會從 cdnjs 載入 PDF 解析程式庫。</li>
+<li>題庫與作答紀錄只存在這個瀏覽器。換電腦或清除瀏覽資料之前，請先在「我的題庫」按「備份」。公用電腦請不要勾選「記住 key」。</li></ul>
+<h3>免責聲明</h3>
+<ul><li>解析由 AI 產生，可能有錯誤、過時或牽強之處（包含法條條號、理論名稱與內容），請對照官方標準答案與教材查證。標準答案以主辦單位公布為準。</li>
+<li>本工具使用你自己的 API key，額度與費用由你的 Google 帳號決定。</li></ul>
+</details>
+<input type="file" id="fm" accept=".md,.txt" multiple hidden>
+<input type="file" id="fr" accept=".json" hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+
+const L='ABCDEFGH';
+/*PURE*/
+function parseMD(txt,fname){
+ const t=(txt.match(/^#\s+(.+)$/m)||[0,fname.replace(/\.\w+$/,'')])[1].trim();
+ const parts=txt.split(/^## 第(\d+)題（(.+?)）[ \t]*$/m),qs=[],ps=[];
+ for(let i=1;i<parts.length;i+=3){
+  let body=parts[i+2];const n=+parts[i],type=parts[i+1];
+  body=body.replace(/^> \*\*題組（第(\d+)[–-](\d+)題）\*\* (.*)$/gm,(_,a,b,x)=>{ps.push({from:+a,to:+b,text:cleanPass(x,+a,+b)});return''});
+  const opts=[],sl=[];let seen=false;
+  for(const l of body.split('\n')){const m=l.match(/^- \(([A-H])\) (.*)$/);if(m){opts.push(m[2]);seen=true}else if(!seen)sl.push(l)}
+  const am=body.match(/\*\*答案：(.+?)\*\*/),a=am?am[1]:'',all=/一律給分/.test(a);
+  const keys=all?opts.map((_,j)=>L[j]):[...new Set(a.match(/[A-H]/g)||[])];
+  qs.push({n,type,stem:sl.join('\n').trim(),opts,keys,all,multi:type==='複選',exp:am?body.slice(am.index+am[0].length).trim():''});
+ }
+ qs.forEach(q=>{q.pass=ps.find(p=>q.n>=p.from&&q.n<=p.to)||null});
+ const ok=qs.filter(q=>q.opts.length>1&&q.keys.length);
+ return{title:t,qs:ok,skip:qs.length-ok.length};
+}
+const isOk=(q,s)=>q.all||(q.multi?s.length===q.keys.length&&s.every(x=>q.keys.includes(x)):q.keys.includes(s[0]));
+function markBlanks(t,from,to){
+ return t.replace(/\d{1,3}/g,(m,off)=>{const pre=t[off-1]||'',post=t[off+m.length]||'',n=+m;
+  if(/\d/.test(pre)||/\d/.test(post)||n<from||n>to)return m;
+  return/[A-Za-z]/.test(pre)||/[A-Za-z]/.test(post)?`{{${n}}}`:m});
+}
+const cleanPass=(t,from,to)=>markBlanks(t.replace(/\s*[|｜]\s*/g,' ').trim(),from,to);
+function tagOf(q,i){const on=q.keys.includes(L[i]);return q.all?'一律給分':q.multi?(on?'應選':'不應選'):(on?'本題答案':'非答案')}
+function toMD(ex){
+ let md=`# ${ex.title}\n\n> 解析由 AI 輔助產生，可能有誤，請對照官方答案與教材查證。\n`,last=null;
+ ex.qs.forEach(q=>{
+  if(q.pass&&(!last||last.from!==q.pass.from))md+=`\n> **題組（第${q.pass.from}–${q.pass.to}題）** ${q.pass.text}\n`;
+  last=q.pass;
+  md+=`\n## 第${q.n}題（${q.type}）\n\n${q.stem}\n\n`+q.opts.map((o,i)=>`- (${L[i]}) ${o}`).join('\n')+`\n\n**答案：${q.all?'一律給分':q.keys.join('')}**\n\n`+(q.oe?(q.why?q.why+'\n\n':'')+q.opts.map((o,i)=>`(${L[i]}) 〔${tagOf(q,i)}〕${q.oe[i]}`).join('\n'):q.exp)+'\n';
+ });
+ return md;
+}
+/*END*/
+
+const $=s=>document.getElementById(s.replace(/^#/,''));
+function el(t,p,...c){const e=document.createElement(t);for(const k in p||{}){if(k==='class')e.className=p[k];else if(k.startsWith('on'))e[k]=p[k];else e.setAttribute(k,p[k])}c.flat().filter(x=>x!=null&&x!==false).forEach(x=>e.append(x));return e}
+const mount=(...c)=>$('#app').replaceChildren(...c.flat().filter(x=>x!=null&&x!==false));
+const btn=(t,f,c)=>el('button',{class:c||'',onclick:f},t);
+
+/* 儲存：整份資料放在瀏覽器的 IndexedDB */
+const idb=new Promise((r,j)=>{const q=indexedDB.open('kb-reader',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
+const dbGet=async k=>{const d=await idb;return new Promise(r=>{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>r(q.result)})};
+const dbPut=async(k,v)=>{const d=await idb;return new Promise(r=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=()=>r()})};
+let lib={exams:[],mode:'practice',fs:18},cur=null,idx=0,filt='all',sel=[],Lst=[],noStore=false;
+const save=()=>noStore?Promise.resolve():dbPut('lib',lib).catch(()=>{noStore=true});
+const applyFs=()=>document.documentElement.style.setProperty('--fs',lib.fs+'px');
+
+/* 題庫頁 */
+function renderLib(){
+ cur=null;
+ mount(
+  el('h1',{},'考古題閱讀器'),
+  el('p',{class:'mut'},'匯入解析產生器輸出的 Markdown 檔。資料只存在這個瀏覽器，換電腦或清除瀏覽資料之前，請先按「備份」。'),
+  noStore&&el('p',{class:'badc'},'目前無法使用瀏覽器儲存，關閉頁面後進度會消失，請先備份。'),
+  el('div',{class:'bar'},btn('匯入 MD 檔',()=>$('#fm').click()),btn('備份',backup,'g'),btn('還原',()=>$('#fr').click(),'g'),
+   btn('A−',()=>fs(-2),'g'),btn('A＋',()=>fs(2),'g')),
+  lib.exams.length?lib.exams.map(card):el('p',{class:'mut'},'還沒有題庫，請先匯入 MD 檔。'));
+}
+function card(ex){
+ const n=ex.qs.length,a=ex.qs.filter(q=>ex.st[q.n]).length,c=ex.qs.filter(q=>ex.st[q.n]&&ex.st[q.n].ok).length,f=Object.keys(ex.fl).length;
+ return el('div',{class:'card'},el('b',{},ex.title),
+  el('div',{class:'mut'},`${n} 題｜已作答 ${a}｜答對 ${c}${a?`（${Math.round(c/a*100)}%）`:''}｜待複習 ${f}`),
+  el('div',{class:'bar'},btn(a?'繼續':'開始',()=>openExam(ex)),
+   btn('重新練習',()=>{if(confirm('清除這份題庫的作答紀錄？（待複習標記會保留）')){ex.st={};save();render()}},'g'),
+   btn('匯出 MD',()=>el('a',{href:URL.createObjectURL(new Blob([toMD(ex)],{type:'text/markdown'})),download:ex.title+'.md'}).click(),'g'),
+   btn('刪除',()=>{if(confirm('刪除這份題庫與它的進度？')){lib.exams=lib.exams.filter(x=>x!==ex);save();render()}},'g')));
+}
+const fs=d=>{lib.fs=Math.min(30,Math.max(14,lib.fs+d));applyFs();save()};
+$('#fm').onchange=async e=>{
+ const bad=[];
+ for(const f of e.target.files){const r=parseMD(await f.text(),f.name);
+  if(!r.qs.length){bad.push(f.name);continue}
+  if(r.skip)bad.push(`${f.name}（${r.skip} 題格式無法解析，已略過）`);
+  lib.exams.push({id:Date.now()+Math.random(),title:r.title,qs:r.qs,st:{},fl:{}})}
+ e.target.value='';await save();render();
+ if(bad.length)alert('以下檔案有問題：\n'+bad.join('\n'));
+};
+function backup(){
+ const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(lib)],{type:'application/json'})),download:'考古題閱讀器備份.json'});a.click();
+}
+$('#fr').onchange=async e=>{
+ try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.exams))throw 0;
+  if(confirm(`還原會取代目前所有題庫與進度（備份內有 ${d.exams.length} 份題庫），確定嗎？`)){lib=Object.assign({mode:'practice',fs:18},d);applyFs();await save();render()}
+ }catch{alert('這不是有效的備份檔')}
+ e.target.value='';
+};
+
+/* 作答頁 */
+const calc=()=>{Lst=cur.qs.map((_,i)=>i).filter(i=>{const q=cur.qs[i],s=cur.st[q.n];return filt==='all'||(filt==='todo'&&!s)||(filt==='wrong'&&(cur.fl[q.n]||(s&&!s.ok)))})};
+function openExam(ex){cur=ex;filt='all';calc();idx=Math.max(0,Lst.findIndex(i=>!ex.st[ex.qs[i].n]));sel=[];render();scrollTo(0,0)}
+const curQ=()=>cur.qs[Lst[idx]];
+function jump(i){if(!Lst.includes(i)){filt='all';calc()}idx=Lst.indexOf(i);sel=[];render();scrollTo(0,0)}
+function go(d){idx=Math.min(Lst.length-1,Math.max(0,idx+d));sel=[];render();scrollTo(0,0)}
+function pick(i){const q=curQ();if(lib.mode!=='practice'||cur.st[q.n])return;const l=L[i];
+ sel=q.multi?(sel.includes(l)?sel.filter(x=>x!==l):[...sel,l]):[l];render()}
+function confirmA(){const q=curQ();if(lib.mode!=='practice'||cur.st[q.n]||!sel.length)return;
+ const s=[...sel].sort();cur.st[q.n]={sel:s,ok:isOk(q,s)};sel=[];save();render()}
+function skipA(){const q=curQ();cur.st[q.n]={sel:[],ok:false,skip:true};sel=[];save();render()}
+function redo(){const q=curQ();delete cur.st[q.n];sel=[];save();render()}
+function flag(){const q=curQ();if(cur.fl[q.n])delete cur.fl[q.n];else cur.fl[q.n]=1;save();render()}
+
+function renderExam(){
+ const ex=cur,mode=lib.mode,app=$('#app');
+ if(idx>=Lst.length)idx=Math.max(0,Lst.length-1);
+ const q=Lst.length?curQ():null,done=ex.qs.filter(x=>ex.st[x.n]).length;
+ const top=el('div',{class:'bar'},btn('← 題庫',()=>{cur=null;render()},'g'),el('b',{class:'grow'},ex.title),
+  btn(mode==='practice'?'練習模式':'複習模式',()=>{lib.mode=mode==='practice'?'review':'practice';sel=[];save();render()}),
+  btn('A−',()=>fs(-2),'g'),btn('A＋',()=>fs(2),'g'));
+ const fsel=el('select',{onchange:e=>{filt=e.target.value;calc();idx=0;sel=[];render()}},
+  ...[['all','全部題目'],['todo','尚未作答'],['wrong','錯題與待複習']].map(([v,t])=>{const o=el('option',{value:v},t);if(v===filt)o.selected=true;return o}));
+ const grid=el('div',{class:'grid'},...ex.qs.map((x,i)=>el('span',{class:'gn'+(ex.st[x.n]?' a':'')+(ex.fl[x.n]?' f':'')+(x===q?' c':''),onclick:()=>jump(i)},x.n)));
+ const head=[top,el('div',{class:'bar'},fsel,el('span',{class:'mut'},`已作答 ${done}/${ex.qs.length}`)),grid];
+ if(!q){mount(...head,el('p',{class:'mut'},'這個篩選條件下沒有題目。'));return}
+ const s=ex.st[q.n],rev=mode==='review'||!!s,chosen=s?s.sel:sel;
+ const opts=q.opts.map((o,i)=>{const k=q.keys.includes(L[i]),c=chosen.includes(L[i]);
+  let cls='opt'+(c?' sel':'');if(rev){if(k)cls+=' ok';else if(c)cls+=' bad'}
+  return el('div',{class:cls,onclick:()=>pick(i)},el('b',{},L[i]),el('span',{class:'t'},o),
+   rev&&k&&el('i',{class:'tg'},q.multi?'應選':'答案'),
+   rev&&c&&mode==='practice'&&el('i',{class:'tg2'},k?'你的選擇':'你的選擇（誤選）'))});
+ let act;
+ if(mode==='review')act=el('p',{class:'res'},'答案：'+(q.all?'一律給分':q.keys.join('、')));
+ else if(!s)act=el('div',{class:'bar'},btn('確認',confirmA),btn('不確定，直接看答案',skipA,'g'),el('span',{class:'mut'},q.multi?'複選題可選多個，按 Enter 確認':'按 Enter 確認'));
+ else act=el('div',{class:'bar'},el('span',{class:'res '+(s.ok?'okc':'badc')},s.skip?'已直接看答案':s.ok?'答對':'答錯'),btn('重做此題',redo,'g'));
+ const body=el('div',{class:'card'},
+  el('div',{class:'bar'},el('b',{class:'grow'},`第 ${q.n} 題（${q.type}）　${idx+1}/${Lst.length}`),btn(ex.fl[q.n]?'★ 已標記':'☆ 標記待複習',flag,'g')),
+  el('div',{class:'stem'},q.stem),opts,act,rev&&expNode(q));
+ const nav=el('div',{class:'bar'},btn('← 上一題',()=>go(-1),'g'),btn('下一題 →',()=>go(1),'g'),
+  el('span',{class:'mut'},'鍵盤：←→ 換題｜A–E 或 1–5 作答｜Enter 確認、再按一次下一題｜F 標記'));
+ mount(...head,q.pass&&el('div',{class:'pass'},el('b',{},`題組（第${q.pass.from}–${q.pass.to}題）\n`),passBody(q.pass.text,q.n)),body,nav);
+}
+const render=()=>cur?renderExam():renderLib();
+
+const passBody=(t,n)=>t.split(/\{\{(\d+)\}\}/).map((x,i)=>i%2?el('span',{class:'blank'+(+x===n?' on':'')},`［${x}］`):x);
+function expNode(q){
+ if(!q.oe)return el('div',{class:'exp'},q.exp||'（此題沒有解析）');
+ return el('div',{class:'exp'},q.why&&el('p',{},q.why),...q.opts.map((o,i)=>el('p',{},el('b',{},L[i]+' '),el('i',{class:q.keys.includes(L[i])?'tg':'tn'},tagOf(q,i)+'　'),q.oe[i]||'')));
+}
+document.addEventListener('keydown',e=>{
+ if(tab!=='lib'||!cur||!Lst.length||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+ const t=e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||t==='BUTTON')return;
+ const q=curQ();
+ if(e.key==='ArrowLeft'){go(-1);return}
+ if(e.key==='ArrowRight'){go(1);return}
+ if(e.key==='Enter'){if(lib.mode==='practice'&&!cur.st[q.n])confirmA();else go(1);return}
+ if(e.key.length!==1)return;
+ const k=e.key.toUpperCase();let i=/^[1-8]$/.test(k)?+k-1:L.indexOf(k);
+ if(i>=0&&i<q.opts.length)pick(i);else if(k==='F')flag();
+});
+
+(async()=>{
+ try{const d=await dbGet('lib');if(d)lib=Object.assign(lib,d)}catch{noStore=true}
+ applyFs();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+ render();if(!lib.exams.length)setTab('gen');
+})();
+
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const norm=s=>s.replace(/[Ａ-Ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+let Q=[],K={},C={},E={},batches=[],done=[];
+const log=m=>{$('log').textContent+=m+'\n';$('log').scrollTop=1e9};
+
+/* 儲存 key */
+try{$('key').value=sessionStorage.gk||localStorage.gk||'';$('rem').checked=!!localStorage.gk}catch{}
+$('key').oninput=$('rem').onchange=()=>{try{const v=$('key').value;sessionStorage.gk=v;if($('rem').checked)localStorage.gk=v;else localStorage.removeItem('gk')}catch{}};
+
+/* 讀檔與拖放 */
+const rd=f=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsText(f)});
+/* PDF：依座標重組每一行；同一行內間距過大處以 " | " 分隔（用來切開並排的選項） */
+async function pdfText(f){
+ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,out=[];
+ for(let p=1;p<=pdf.numPages;p++){
+  const c=await(await pdf.getPage(p)).getTextContent(),rows=[];
+  c.items.filter(i=>i.str.trim()).forEach(i=>{const y=i.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r)rows.push(r={y,it:[]});r.it.push({x:i.transform[4],w:i.width,s:i.str})});
+  rows.sort((a,b)=>b.y-a.y).forEach(r=>{r.it.sort((a,b)=>a.x-b.x);let s='',e=null;r.it.forEach(i=>{if(e!==null&&i.x-e>18)s+=' | ';s+=i.s;e=i.x+i.w});out.push(s)});
+ }
+ return out.join('\n');
+}
+const load=async f=>{if(!f)return;try{$('qt').value=/\.pdf$/i.test(f.name)?await pdfText(f):await rd(f)}catch(e){alert('讀檔失敗：'+e.message)}};
+$('qf').onchange=e=>load(e.target.files[0]);
+$('qt').ondragover=e=>e.preventDefault();
+$('qt').ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};
+
+/* 解析題目 */
+function parseQ(t){
+ const lines=t.split(/\r?\n/).map(s=>s.replace(/[\uE000-\uF8FF\uFFFD]/g,'｜').trim()).filter(s=>s&&s!=='｜'&&!/^代號[：:]\s*\d+/.test(s)&&!/^頁次[：:]/.test(s));
+ const qs=[];let cur=null,last=0,sec={type:'單選',n:4},head=false,pass=null;
+ for(const ln of lines){
+  const h=ln.match(/^[一二三四五六七八九十]+、\s*(單選|複選|測驗|申論)/);
+  if(h){if(cur)qs.push(cur);cur=null;sec={type:h[1]==='複選'?'複選':'單選',n:h[1]==='複選'?5:4};head=true;continue}
+  const m=ln.replace(/^｜+/,'').match(/^(\d{1,3})(?!\s*[題分個小時年月日號])(?:\s*\|\s*|\s*)(.*)/);
+  if(m&&(+m[1]===last+1||(cur&&cur.lines.length>cur.exp&&+m[1]>last&&+m[1]<=last+5))){if(cur)qs.push(cur);last=+m[1];cur={n:last,type:sec.type,exp:sec.n,lines:m[2].trim()?[m[2].trim()]:[]};if(pass){if(last>=pass.from&&last<=pass.to)cur.pass=pass;else pass=null}head=false;continue}
+  if(head){const o=ln.match(/([三四五六七八九]|\d)\s*個選項/);if(o&&!sec.s){sec.s=1;sec.n='三四五六七八九'.includes(o[1])?'三四五六七八九'.indexOf(o[1])+3:+o[1]}continue}
+  const pm=!head&&ln.match(/第\s*(\d{1,3})\s*題?\s*[至到~～－—-]+\s*第?\s*(\d{1,3})\s*題/);
+  if(pm&&+pm[1]===last+1){if(cur)qs.push(cur);cur=null;pass={from:+pm[1],to:+pm[2],lines:[ln]};continue}
+  if(pass&&!cur){pass.lines.push(ln);continue}
+  if(cur)cur.lines.push(ln);
+ }
+ if(cur)qs.push(cur);
+ qs.forEach(q=>{const k=q.exp;q.warn=[];
+  let p=q.lines.flatMap(l=>l.split(/ \| |｜/)).map(x=>x.trim()).filter(Boolean);
+  if(p.length<k+1){const w=[p[0],...q.lines.slice(1).flatMap(l=>l.replace(/｜/g,' ').split(/[ 　]+/)).filter(Boolean)];if(w.length===k+1){p=w;q.note='依空白切分，請確認'}}
+  if(p.length>=k+1){q.opts=p.slice(-k);q.stem=p.slice(0,-k).join('');if(p.length>k+1)q.warn.push('行數多於預期，題幹或選項可能折行')}
+  else if(p.length===k){q.opts=p;q.stem='（題幹見上文）';q.note='沒有題幹，視為克漏字或題組，請確認'}
+  else{q.opts=p.slice(1);q.stem=p[0]||'';q.warn.push(`選項只有 ${q.opts.length} 個，應為 ${k} 個`)}
+ });
+ return qs;
+}
+function parseKey(t){
+ t=norm(t).toUpperCase().trim();const o={};
+ const toks=/[\s,，、;]/.test(t)?t.split(/[\s,，、;]+/).filter(Boolean):t.split('');
+ toks.forEach((x,i)=>o[i+1]=x==='#'?'#':x.replace(/[^A-H]/g,''));return o;
+}
+function parseCorr(t){
+ const o={};
+ norm(t).split(/[\n。；;]/).forEach(s=>{const m=s.match(/第?\s*(\d+)\s*題/);if(!m)return;
+  o[+m[1]]={raw:s.trim(),all:/一律給分|送分/.test(s),set:[...new Set((s.slice(m.index+m[0].length).match(/[A-H]/g)||[]))]}});
+ return o;
+}
+const ans=q=>{const c=C[q.n],k=K[q.n];
+ if(c&&c.all)return'一律給分';
+ if(c&&c.set.length&&q.type==='單選')return[...new Set([...(k&&k!=='#'?k:''),...c.set])].sort().join('或');
+ return k&&k!=='#'?k:''};
+
+/* 預覽 */
+$('pb').onclick=()=>{Q=parseQ($('qt').value);K=parseKey($('kt').value);C=parseCorr($('ct').value);draw()};
+$('rb').onclick=async()=>{
+ const bad=Q.filter(q=>q.warn.length);if(!bad.length)return alert('沒有異常題目');
+ $('rb').disabled=true;log(`請 AI 還原 ${bad.length} 題的題幹與選項…`);
+ try{
+  const t=await gem([{text:'以下是從考卷轉出的文字，選項可能被併在同一行或折行。請依出現順序還原每題的題幹與選項，不要改字。只輸出 JSON：[{"n":題號,"stem":"題幹","options":["選項1","選項2"]}]\n\n'+bad.map(q=>`[第${q.n}題，應有 ${q.exp} 個選項]\n`+q.lines.join('\n')).join('\n\n')}],true);
+  let n=0;JSON.parse(t.replace(/```json|```/g,'')).forEach(x=>{const q=Q.find(q=>q.n===x.n);if(q&&x.options&&x.options.length===q.exp){q.stem=x.stem;q.opts=x.options;q.warn=[];q.note='已由 AI 還原，請確認';n++}});
+  log(`成功還原 ${n} 題，其餘仍需人工處理。`);
+ }catch(e){log('還原失敗：'+e.message)}
+ $('rb').disabled=false;draw();
+};
+function draw(){
+ let miss=0,warn=0;const tb=$('tb');tb.innerHTML='<tr><th>題</th><th>題型</th><th>選項</th><th>答案</th><th>提示</th></tr>';
+ Q.forEach(q=>{const a=ans(q),w=[...q.warn];if(q.note)w.push(q.note);if(q.pass&&q.n===q.pass.from)w.push(`題組文章 ${q.pass.lines.join(' ').length} 字（第${q.pass.from}–${q.pass.to}題）`);if(!a){w.push(K[q.n]==='#'?'標 # 但找不到更正備註':'缺少答案');miss++}
+  if(C[q.n])w.push('有更正：'+C[q.n].raw);if(q.warn.length){warn++;w.push('原文：'+q.lines.join(' ⏎ '))}
+  const r=tb.insertRow();[q.n,q.type,q.opts.length+'/'+q.exp,a||'—',w.join('；')].forEach((v,i)=>{const c=r.insertCell();c.textContent=v;if(i==4&&w.length&&(!a||q.warn.length))c.className='bad'})});
+ const nk=Object.keys(K).length;
+ $('sum').textContent=`切出 ${Q.length} 題；答案 ${nk} 個；缺答案 ${miss} 題；格式異常 ${warn} 題。`+(Q.length&&nk!==Q.length?` 答案數與題數不同，題目最後切到第${Q.length?Q[Q.length-1].n:0}題，請檢查題號是否在中途斷掉。`:'');
+ $('sum').className='hint'+(miss||warn||(Q.length&&nk!==Q.length)?' bad':'');
+ $('pinfo').replaceChildren();
+ [...new Set(Q.map(q=>q.pass).filter(Boolean))].forEach(p=>{const n=(cleanPass(p.lines.join(' '),p.from,p.to).match(/\{\{\d+\}\}/g)||[]).length,z=p.to-p.from+1,b=n&&n!==z;
+  $('pinfo').append(el('div',{class:'hint'+(b?' bad':'')},`題組第 ${p.from}–${p.to} 題：偵測到 ${n} 個空格`+(b?`（應為 ${z} 個，請檢查）`:'')))});
+ if(!Q.length)$('sum').textContent+=' 前12行文字：'+JSON.stringify($('qt').value.split(/\r?\n/).slice(0,12));
+ $('go').disabled=!Q.length||miss>0;
+}
+
+/* 呼叫 Gemini */
+let stopFlag=false,curAC=null,GEM_TIMEOUT=150000,SPEED=1000;
+async function wait(sec,why,tail){for(let t=sec;t>0;t--){if(stopFlag)throw new Error('已停止');$('st').textContent=`${why}，${t} 秒後${tail||'重試'}…`;await sleep(SPEED)}$('st').textContent=''}
+async function gem(parts,json){
+ const k=$('key').value.trim();if(!k)throw new Error('請先輸入 API key');
+ const m1=$('model').value.trim(),m2=$('model2').value.trim();
+ for(let i=0;i<4;i++){
+  if(stopFlag)throw new Error('已停止');
+  const m=i>=2&&m2?m2:m1,ac=new AbortController(),to=setTimeout(()=>ac.abort(),GEM_TIMEOUT);curAC=ac;let r;
+  try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':k},
+   body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:.2,...(json?{responseMimeType:'application/json'}:{})}})})}
+  catch(e){clearTimeout(to);if(stopFlag)throw new Error('已停止');log(`${m} 連線失敗：${e.name==='AbortError'?'超過 '+GEM_TIMEOUT/1000+' 秒沒有回應':e.message}`);if(i<3){await wait(15*(i+1),'連線問題');continue}break}
+  clearTimeout(to);
+  if(r.status===429||r.status===503){const tx=await r.text();if(/PerDay/i.test(tx))throw new Error('今日免費額度已用完，請明天再試，或換 key／模型');
+   const w=20*(i+1);log(`${m} 回應 ${r.status}（${r.status===503?'Google 伺服器暫時忙碌，與題目長度無關':'可能達到每分鐘限額'}）`+(i<3?`，${w} 秒後重試${m2&&i===1?'，下次改用備援模型':''}…`:''));
+   if(i<3){await wait(w,r.status===503?'伺服器忙碌':'限額等待');continue}break}
+  const d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);
+  const t=(d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');if(!t)throw new Error('模型沒有回傳內容');return t;
+ }
+ throw new Error('多次重試後仍失敗（限流、伺服器忙碌或沒有回應）');
+}
+$('sp').onclick=()=>{stopFlag=true;$('sp').disabled=true;log('收到停止指令…');if(curAC)curAC.abort()};
+/* 讀答案 PDF */
+$('kb').onclick=async()=>{
+ const f=$('kf').files[0];if(!f)return alert('請先選擇答案 PDF');
+ $('kb').disabled=true;log('讀取答案 PDF…');
+ try{
+  const b=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result.split(',')[1]);x.readAsDataURL(f)});
+  const t=await gem([{inlineData:{mimeType:'application/pdf',data:b}},{text:'這是考試的標準答案表（可能含更正）。只輸出 JSON：{"answers":{"1":"B","2":"D"},"notes":"備註原文"}。複選題答案寫成多個字母如 "ACE"。答案格顯示 # 的題目填 "#"。看不清楚就填 "?"，不要猜。'}],true);
+  const j=JSON.parse(t.replace(/```json|```/g,'')),a=j.answers||{},max=Math.max(...Object.keys(a).map(Number));
+  $('kt').value=Array.from({length:max},(_,i)=>a[i+1]||'?').join(' ');
+  if(j.notes&&!$('ct').value)$('ct').value=j.notes;
+  log(`已讀到 ${Object.keys(a).length} 題答案，請按「預覽核對」並對照 PDF。`);
+ }catch(e){log('讀取失敗：'+e.message)}
+ $('kb').disabled=false;
+};
+
+/* 生成 */
+const tag=(q,i)=>{const a=ans(q);if(a==='一律給分')return'〔本題一律給分〕';const on=(a.match(/[A-H]/g)||[]).includes(L[i]);return q.type==='複選'?(on?'〔應選〕':'〔不應選〕'):(on?'〔本題答案〕':'〔非答案〕')};
+function prompt(b){
+ const lang=$('lang').value,title=$('title').value.trim()||'未提供';
+ let p=`你是考試解析老師。這份試卷的資訊：「${title}」。請依此判斷適用的法律、課程或知識範圍，並以題目所屬年度的規定為準；資訊不足時，不要擅自假設特定法域，並在 why 簡短說明採用的依據。請用${lang}為下列每題的每個選項寫解析。\n規則：\n1. 每題輸出 opts 陣列，長度等於選項數，依 A、B、C… 的順序，第 i 個元素只寫該選項的解析：先說明該選項的敘述本身是否成立及理由，再用一句話說明它為何是（或不是）本題答案。不要在文字開頭寫選項字母或標籤，也不要用「正確」「錯誤」當結論詞（標籤由程式加上，各選項後的〔 〕只供你參考）。注意否定題（何者錯誤、何者非）中，敘述成立的選項反而不是答案。\n2. why 用一句話總結本題的解題重點。\n3. 以提供的標準答案為準，不要質疑；若有更正說明，在 why 補充為何其他答案也被接受。\n4. 沒把握的事實標註【待查證】，不要編造法條、年代或出處；理由可以簡短，不要為了湊內容而硬編。文章中的 {{數字}} 代表該題號的空格。\n5. 只輸出 JSON 陣列：[{"n":題號,"opts":["A 的解析","B 的解析"],"why":"一句話重點"}]\n\n`;
+ [...new Set(b.map(q=>q.pass).filter(Boolean))].forEach(x=>{p+=`[題組文章｜第${x.from}–${x.to}題]\n${cleanPass(x.lines.join(' '),x.from,x.to)}\n\n`});
+ b.forEach(q=>{p+=`[第${q.n}題｜${q.type}｜標準答案：${ans(q)}${C[q.n]?'｜更正說明：'+C[q.n].raw:''}]\n${q.stem}\n`+q.opts.map((o,i)=>`(${L[i]}) ${o} ${tag(q,i)}`).join('\n')+'\n\n'});
+ return p;
+}
+async function run(only){
+ ['go','rt','dl'].forEach(i=>$(i).disabled=true);stopFlag=false;$('sp').disabled=false;
+ if(!only){batches=[];const n=Math.max(1,+$('bs').value||5);for(let i=0;i<Q.length;i+=n)batches.push(Q.slice(i,i+n));done=batches.map(()=>false);E={};$('log').textContent=''}
+ $('pg').max=batches.length;
+ for(let i=0;i<batches.length;i++){
+  if(done[i])continue;
+  log(`第 ${i+1}/${batches.length} 批（第${batches[i][0].n}–${batches[i].at(-1).n}題）…`);
+  try{
+   const t=await gem([{text:prompt(batches[i])}],true);let arr;
+   try{arr=JSON.parse(t.replace(/```json|```/g,''))}catch{arr=[{n:batches[i][0].n,explain:'（JSON 解析失敗，以下為模型原文）\n\n'+t}]}
+   arr.forEach(x=>E[x.n]=x);done[i]=true;log(`　第 ${i+1} 批完成（${done.filter(Boolean).length}/${batches.length}）`);
+  }catch(e){log('失敗：'+e.message);if(/用完|限流|已停止/.test(e.message))break}
+  if(i<batches.length-1)await wait(+$('gap').value||0,'批次間隔','送出下一批');
+  $('pg').value=done.filter(Boolean).length;
+ }
+ const bad=done.filter(d=>!d).length;
+ log(bad?`完成，另有 ${bad} 批失敗，可按「重試失敗批次」。`:'全部完成，可下載。');
+ $('sp').disabled=true;$('st').textContent='';$('go').disabled=false;$('rt').disabled=!bad;$('dl').disabled=false;
+}
+$('go').onclick=()=>run(false);$('rt').onclick=()=>run(true);
+
+
+
+let tab='lib';
+function setTab(t){tab=t;$('app').hidden=t!=='lib';$('gen').hidden=t!=='gen';$('t1').className=t==='lib'?'':'g';$('t2').className=t==='gen'?'':'g';if(t==='lib')render()}
+$('t1').onclick=()=>setTab('lib');$('t2').onclick=()=>setTab('gen');
+function addToLib(){
+ const pm=new Map();
+ const qs=Q.map(q=>{const a=ans(q),all=a==='一律給分',keys=all?q.opts.map((_,i)=>L[i]):[...new Set(a.match(/[A-H]/g)||[])];
+  let pass=null;
+  if(q.pass){if(!pm.has(q.pass))pm.set(q.pass,{from:q.pass.from,to:q.pass.to,text:cleanPass(q.pass.lines.join(' '),q.pass.from,q.pass.to)});pass=pm.get(q.pass)}
+  const x=E[q.n]||{},ok=Array.isArray(x.opts)&&x.opts.length===q.opts.length;
+  return{n:q.n,type:q.type,stem:q.stem,opts:q.opts,keys,all,multi:q.type==='複選',pass,oe:ok?x.opts:null,why:ok?(x.why||''):'',exp:ok?'':(x.explain||'（此題尚未生成解析）')}});
+ lib.exams.push({id:Date.now()+Math.random(),title:$('title').value.trim()||'未命名題庫',qs,st:{},fl:{}});
+ save();setTab('lib');openExam(lib.exams[lib.exams.length-1]);
+}
+$('dl').onclick=addToLib;
+
+</script>
+</body>
+</html>
